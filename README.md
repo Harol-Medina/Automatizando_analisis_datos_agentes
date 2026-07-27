@@ -45,37 +45,23 @@ El corazón de la app es un **agente ReAct** (Reasoning + Acting). Es un patrón
 
 ### El flujo completo cuando hacés una pregunta:
 
-```
-Vos escribís: "¿Cuál es el promedio de entrega por tipo de vehículo?"
-                            │
-                            ▼
-               ┌─────────────────────────┐
-               │   AGENTE ORQUESTADOR    │
-               │   (AgentExecutor)       │
-               └────────────┬────────────┘
-                            │
-            El agente piensa: "Necesito calcular
-            promedios agrupados. Voy a usar la
-            herramienta de códigos Python."
-                            │
-                            ▼
-               ┌─────────────────────────┐
-               │  HERRAMIENTA PYTHON     │
-               │  df.groupby('vehiculo') │
-               │  ['tiempo_entrega']     │
-               │  .mean()                │
-               └────────────┬────────────┘
-                            │
-            El agente observa el resultado
-            y formula la respuesta final
-                            │
-                            ▼
-               ┌─────────────────────────┐
-               │  RESPUESTA AL USUARIO   │
-               │  "El promedio de        │
-               │   entrega por moto es   │
-               │   de 120 min..."        │
-               └─────────────────────────┘
+```mermaid
+flowchart TD
+    A[/"🧑 Usuario: ¿Cuál es el promedio de entrega por tipo de vehículo?"/] --> B
+    B["🤖 Agente Orquestador<br/>(AgentExecutor)"] --> C
+    C{"💭 Thought:<br/>Necesito calcular promedios<br/>agrupados por vehículo"}
+    C --> D["🔧 Action: Herramienta Python<br/><code>df.groupby('vehiculo')['tiempo_entrega'].mean()</code>"]
+    D --> E["👁 Observation:<br/>Motocicleta: 120 min | Scooter: 145 min"]
+    E --> F{"💭 Thought:<br/>Ya tengo los datos,<br/>puedo responder"}
+    F --> G["✅ Final Answer:<br/>El promedio de entrega por moto es 120 min<br/>y por scooter es 145 min"]
+
+    style A fill:#1e1b4b,stroke:#6366f1,color:#e0e7ff
+    style B fill:#312e81,stroke:#818cf8,color:#e0e7ff
+    style C fill:#3730a3,stroke:#a5b4fc,color:#e0e7ff
+    style D fill:#4338ca,stroke:#a5b4fc,color:#e0e7ff
+    style E fill:#3730a3,stroke:#818cf8,color:#e0e7ff
+    style F fill:#3730a3,stroke:#a5b4fc,color:#e0e7ff
+    style G fill:#065f46,stroke:#34d399,color:#d1fae5
 ```
 
 ### Las 4 herramientas que tiene el agente:
@@ -91,30 +77,44 @@ El agente decide **automáticamente** cuál herramienta usar según lo que le pe
 
 ### Diagrama de arquitectura completo:
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                    FRONTEND (Streamlit)                        │
-│  ┌─────────┐  ┌──────────────┐  ┌────────────┐  ┌────────┐ │
-│  │ Upload  │  │   Métricas   │  │  Reportes  │  │Gráficos│ │
-│  │  CSV    │  │  automáticas │  │   (.docx)  │  │  (plt) │ │
-│  └─────────┘  └──────────────┘  └────────────┘  └────────┘ │
-└──────────────────────────┬───────────────────────────────────┘
-                           │
-                           ▼
-┌──────────────────────────────────────────────────────────────┐
-│                 AGENTE ReAct (LangChain)                       │
-│                                                               │
-│   Prompt (español) → LLM (Groq) → Decisión → Herramienta    │
-│        ↑                                         │            │
-│        └─────────── Observación ←────────────────┘            │
-└──────────────────────────┬───────────────────────────────────┘
-                           │
-                           ▼
-┌──────────────────────────────────────────────────────────────┐
-│                    CAPA DE DATOS                               │
-│              pandas DataFrame en memoria                       │
-│         (tu CSV cargado, listo para consultar)                │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Frontend["🖥️ FRONTEND — Streamlit"]
+        direction LR
+        U1["📁 Upload CSV"]
+        U2["📊 Métricas automáticas"]
+        U3["📄 Reportes (.docx)"]
+        U4["📈 Gráficos (matplotlib)"]
+    end
+
+    subgraph Agent["🤖 AGENTE ReAct — LangChain"]
+        direction LR
+        P["📝 Prompt<br/>(español)"] --> LLM["🧠 LLM<br/>Groq / LLaMA 3.1"]
+        LLM --> D["🎯 Decisión"]
+        D --> T["🔧 Herramienta"]
+        T -->|"Observación"| P
+    end
+
+    subgraph Tools["🛠️ HERRAMIENTAS"]
+        direction LR
+        T1["📋 Info General"]
+        T2["📈 Resumen Estadístico"]
+        T3["🎨 Generar Gráfico"]
+        T4["🐍 Códigos Python"]
+    end
+
+    subgraph Data["💾 CAPA DE DATOS"]
+        DF["🗂️ pandas DataFrame<br/>(CSV cargado en memoria)"]
+    end
+
+    Frontend --> Agent
+    Agent --> Tools
+    Tools --> Data
+
+    style Frontend fill:#1e1b4b,stroke:#6366f1,color:#e0e7ff
+    style Agent fill:#312e81,stroke:#818cf8,color:#e0e7ff
+    style Tools fill:#3730a3,stroke:#a5b4fc,color:#e0e7ff
+    style Data fill:#064e3b,stroke:#34d399,color:#d1fae5
 ```
 
 ---
