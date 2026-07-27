@@ -358,12 +358,6 @@ Es un dataset para analizar qué factores afectan el tiempo de entrega de pedido
 
 ---
 
-## 🤝 Créditos
-
-Proyecto basado en el entrenamiento de **LangChain: Automatizando el análisis de datos** de Alura Latam, extendido con mejoras de diseño, descarga en Word, manejo de errores y una interfaz profesional.
-
----
-
 <p align="center">
   <strong>◈ DataLens AI</strong><br>
   <em>Hecho con LangChain + Groq + Streamlit</em>
